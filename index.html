@@ -130,9 +130,9 @@
   </head>
   <body>
     <main class="wrap">
-      <span class="ref">JISHIE · NV-J-07 · ENGAGEMENT FUND</span>
+      <span class="ref" id="purposeBadge">JISHIE · NV-J-07 · ENGAGEMENT FUND</span>
       <h1>Tanda tangani pesan bukti kontrol wallet</h1>
-      <p class="sub">Satu tanda tangan pesan untuk purpose <span class="mono">engagement-fund:eng_f3e0dfbde8</span>. Buka halaman ini di <strong>browser dalam aplikasi MetaMask</strong>.</p>
+      <p class="sub">Satu tanda tangan pesan untuk purpose <span class="mono" id="purposeText">engagement-fund:eng_f3e0dfbde8</span>. Buka halaman ini di <strong>browser dalam aplikasi MetaMask</strong>.</p>
 
       <div class="card">
         <h2>Sebelum mulai — baca ini dulu</h2>
@@ -209,7 +209,22 @@ issued_at: (diisi saat kamu menekan Sign)</pre>
 
     <script>
       (function () {
-        var PURPOSE = "engagement-fund:eng_f3e0dfbde8";
+        // Purpose dibaca dari parameter URL ?purpose= — hanya empat nilai
+        // ini yang diizinkan; kalau parameter tidak ada atau tidak cocok,
+        // jatuh ke purpose fund (perilaku lama).
+        var ALLOWED_PURPOSES = [
+          "engagement-fund:eng_f3e0dfbde8",
+          "engagement-deliver:eng_f3e0dfbde8",
+          "engagement-release:eng_f3e0dfbde8",
+          "engagement-review:eng_f3e0dfbde8"
+        ];
+        var PURPOSE = ALLOWED_PURPOSES[0];
+        try {
+          var purposeParam = new URLSearchParams(window.location.search).get("purpose");
+          if (purposeParam && ALLOWED_PURPOSES.indexOf(purposeParam) !== -1) {
+            PURPOSE = purposeParam;
+          }
+        } catch (e) { /* abaikan — tetap pakai purpose fund */ }
         var EXPECTED_PREFIX = "0xfd5a5c0d";
         var EXPECTED_SUFFIX = "f15f9e";
 
@@ -235,6 +250,23 @@ issued_at: (diisi saat kamu menekan Sign)</pre>
         var envOut = document.getElementById("envOut");
         var countdownEl = document.getElementById("countdown");
         var copyNote = document.getElementById("copyNote");
+
+        // --- Terapkan purpose terpilih ke semua teks yang menyebutnya -------
+        // Badge di atas (mis. ENGAGEMENT DELIVER), kalimat penjelasan, dan
+        // baris purpose di kotak pesan pratinjau. Isi pesan yang benar-benar
+        // ditandatangani memakai PURPOSE yang sama lewat buildMessage().
+        var purposeBadge = document.getElementById("purposeBadge");
+        var purposeText = document.getElementById("purposeText");
+        var stageWord = PURPOSE.split(":")[0].replace("engagement-", "");
+        purposeBadge.textContent = "JISHIE · NV-J-07 · ENGAGEMENT " + stageWord.toUpperCase();
+        purposeText.textContent = PURPOSE;
+        msgPreview.textContent = [
+          "jishie.com: prove wallet control",
+          "wallet: (hubungkan wallet dulu)",
+          "chain: (hubungkan wallet dulu)",
+          "purpose: " + PURPOSE,
+          "issued_at: (diisi saat kamu menekan Sign)"
+        ].join("\n");
 
         // --- Deteksi provider -------------------------------------------------
         // MetaMask (terutama di aplikasi mobile) sering menyuntikkan
